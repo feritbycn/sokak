@@ -12,6 +12,8 @@ bitir() {
   echo "::error title=Emülatör::$1 | son durum: $(durum) | $(grep -iE 'FATAL|Exception|ERROR|WebView kapandı' emu/gunluk.txt | head -3 | cut -c1-300 | tr '\n' ' ')"; exit 1
 }
 adb install -r StreetKings.apk || exit 1
+# Android'in bir kez gösterdiği "tam ekran" bilgi penceresi (kullanıcı "Anladım" der) testte kapatılır.
+adb shell settings put secure immersive_mode_confirmations confirmed
 adb logcat -c
 adb shell am start -W -n $P/.MainActivity
 bekle .mod menu; sleep 5; adb exec-out screencap -p > emu/1-menu.png
@@ -21,6 +23,7 @@ adb exec-out screencap -p > emu/2-mac.png
 for i in 1 2 3 4 5 6; do dokun bP; sleep 3; dokun bS; sleep 3; done
 adb exec-out screencap -p > emu/3-mac.png; B=$(al '.top|tostring'); S=$(durum)
 [ "$A" != "$B" ] || bitir "Top hiç hareket etmedi"
+[ "$(al .dok)" -ge 6 ] || bitir "Dokunuşlar oyuna ulaşmadı: $(al .dok)"
 [ "$(al .hata)" = null ] || bitir "Oyun hatası"
 odak() { adb shell dumpsys window | grep -E 'mCurrentFocus|mFocusedApp' | tr -s ' ' | sort -u | tr '\n' ' '; adb shell dumpsys input | grep -A3 -E 'FocusedWindows|FocusRequests' | tr -s ' ' | tr '\n' ' ' | cut -c1-500; }
 echo "::notice title=Odak::$(odak) | pencereler: $(adb shell dumpsys window windows | grep -oE 'Window #[0-9]+ Window\{[^}]*' | sed 's/Window{[0-9a-f]* //' | tr '\n' ';' | cut -c1-700)"

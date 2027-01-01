@@ -79,7 +79,8 @@ function loop(now) { const dt = Math.min(.1, (now - last) / 1000 || .016); last 
 window.__sk = { start: (h, a) => { S.home = h; menu.t = a; return startMatch(); }, S, get match() { return match; }, get cam() { return camc; }, get mode() { return mode; }, menu: () => menu, pick };
 
 // Uygulama günlüğü: emülatör testi oyunun gerçekten çalıştığını buradan okur.
+let dok = 0; for (const i of ['bS', 'bP']) $(i).addEventListener('pointerdown', () => dok++);
 if (location.hostname.endsWith('.invalid')) setInterval(() => {
   const c = i => { const r = $(i).getBoundingClientRect(), d = devicePixelRatio; return Math.round((r.x + r.width / 2) * d) + ',' + Math.round((r.y + r.height / 2) * d); }, m = match;
-  console.log('SKDURUM ' + JSON.stringify({ mod: mode, mac: m ? m.state : '', oyuncu: m ? m.all.length : 0, skor: m ? m.score.join('-') : '', top: m ? m.ball.p.toArray().map(v => +v.toFixed(1)) : 0, pas: m ? m.all.reduce((a, p) => a + p.stat.passes, 0) : 0, sut: m ? m.all.reduce((a, p) => a + p.stat.shots, 0) : 0, fps: Math.round(window.__fps || 0), hata: window.__err || null, go: c('go'), bS: c('bS'), bP: c('bP') }));
+  console.log('SKDURUM ' + JSON.stringify({ mod: mode, mac: m ? m.state : '', oyuncu: m ? m.all.length : 0, skor: m ? m.score.join('-') : '', top: m ? m.ball.p.toArray().map(v => +v.toFixed(1)) : 0, pas: m ? m.all.reduce((a, p) => a + p.stat.passes, 0) : 0, sut: m ? m.all.reduce((a, p) => a + p.stat.shots, 0) : 0, fps: Math.round(window.__fps || 0), dok, hata: window.__err || null, go: c('go'), bS: c('bS'), bP: c('bP') }));
 }, 3000);
