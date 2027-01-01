@@ -1,13 +1,30 @@
 #!/bin/bash
-# APK'yı emülatöre kurar, açar, ekran görüntüsü ve günlük alır.
+# APK'yı emülatöre kurar, menüden maça girer, oyunun oynandığını günlükten doğrular.
 mkdir -p emu
 P=com.feritbycn.streetkings
+gunluk() { adb logcat -d -s StreetKings:V AndroidRuntime:E chromium:V; }
+durum() { gunluk | grep -o 'SKDURUM {.*}' | tail -1 | cut -c9-; }
+al() { durum | jq -r "$1" 2>/dev/null; }
+bekle() { for i in $(seq 1 40); do [ "$(al "$1")" = "$2" ] && return 0; sleep 3; done; bitir "Beklenen durum gelmedi: $1 = $2"; }
+dokun() { adb shell input tap $(al ".$1" | tr ',' ' '); }
+bitir() {
+  adb exec-out screencap -p > emu/son.png; gunluk > emu/gunluk.txt; tail -40 emu/gunluk.txt
+  echo "::error title=Emülatör::$1 | son durum: $(durum) | $(grep -iE 'FATAL|Exception|ERROR|WebView kapandı' emu/gunluk.txt | head -3 | cut -c1-300 | tr '\n' ' ')"; exit 1
+}
 adb install -r StreetKings.apk || exit 1
 adb logcat -c
 adb shell am start -W -n $P/.MainActivity
-for i in 1 2 3; do sleep 20; adb exec-out screencap -p > emu/$i.png; done
-adb shell wm size > emu/boyut.txt
-adb logcat -d -s StreetKings:V AndroidRuntime:E chromium:V > emu/gunluk.txt
-cat emu/gunluk.txt | tail -40
-adb shell pidof $P > emu/pid.txt || { echo "Uygulama kapanmış"; exit 1; }
-if grep -q "FATAL EXCEPTION\|WebView kapandı\|ERROR " emu/gunluk.txt; then echo "Günlükte hata var"; exit 1; fi
+bekle .mod menu; sleep 5; adb exec-out screencap -p > emu/1-menu.png
+dokun go; sleep 6; dokun go
+bekle .mod play; bekle .mac play; A=$(al '.top|tostring')
+adb exec-out screencap -p > emu/2-mac.png
+for i in 1 2 3 4 5 6; do dokun bP; sleep 3; dokun bS; sleep 3; done
+adb exec-out screencap -p > emu/3-mac.png; B=$(al '.top|tostring'); S=$(durum)
+[ "$A" != "$B" ] || bitir "Top hiç hareket etmedi"
+[ "$(al .hata)" = null ] || bitir "Oyun hatası"
+adb shell input keyevent 4; bekle .mod pause
+adb shell input keyevent 3; sleep 4; adb shell am start -W -n $P/.MainActivity; sleep 8
+adb shell pidof $P || bitir "Uygulama kapanmış"
+gunluk > emu/gunluk.txt
+grep -qE "FATAL EXCEPTION|WebView kapandı" emu/gunluk.txt && bitir "Çökme var"
+echo "::notice title=Emülatör testi geçti::$S"

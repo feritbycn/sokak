@@ -77,3 +77,9 @@ function loop(now) { const dt = Math.min(.1, (now - last) / 1000 || .016); last 
   try { $('lt').textContent = 'Oyuncular ısınıyor'; const [d, a] = await Promise.all([get('data/data.json', 1), get('data/anim.bin')]); Lib.init(d, a); $('lb').style.width = '60%'; teams = Object.keys(TEAMS); S.home = Math.min(11, Math.max(0, S.home | 0)); bt = await new T.TextureLoader().loadAsync('a/ball.png'); bt.colorSpace = T.SRGBColorSpace; try { await Promise.all(['600 20px "Barlow Condensed"', 'italic 800 20px "Barlow Condensed"'].map(f => document.fonts.load(f, 'Aşğİ1'))); } catch (e) { } controls(); addEventListener('resize', size); addEventListener('pointerdown', () => Snd.init(), { once: true }); await openMenu(0); requestAnimationFrame(loop); window.__ready = true; } catch (e) { console.error(e); window.__err = [e.stack]; err('Oyun dosyaları yüklenemedi. Uygulamayı kapatıp yeniden aç.'); }
 })();
 window.__sk = { start: (h, a) => { S.home = h; menu.t = a; return startMatch(); }, S, get match() { return match; }, get cam() { return camc; }, get mode() { return mode; }, menu: () => menu, pick };
+
+// Uygulama günlüğü: emülatör testi oyunun gerçekten çalıştığını buradan okur.
+if (location.hostname.endsWith('.invalid')) setInterval(() => {
+  const c = i => { const r = $(i).getBoundingClientRect(), d = devicePixelRatio; return Math.round((r.x + r.width / 2) * d) + ',' + Math.round((r.y + r.height / 2) * d); }, m = match;
+  console.log('SKDURUM ' + JSON.stringify({ mod: mode, mac: m ? m.state : '', oyuncu: m ? m.all.length : 0, skor: m ? m.score.join('-') : '', top: m ? m.ball.p.toArray().map(v => +v.toFixed(1)) : 0, pas: m ? m.all.reduce((a, p) => a + p.stat.passes, 0) : 0, sut: m ? m.all.reduce((a, p) => a + p.stat.shots, 0) : 0, fps: Math.round(window.__fps || 0), hata: window.__err || null, go: c('go'), bS: c('bS'), bP: c('bP') }));
+}, 3000);
