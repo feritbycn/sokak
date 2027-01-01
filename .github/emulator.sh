@@ -22,7 +22,11 @@ for i in 1 2 3 4 5 6; do dokun bP; sleep 3; dokun bS; sleep 3; done
 adb exec-out screencap -p > emu/3-mac.png; B=$(al '.top|tostring'); S=$(durum)
 [ "$A" != "$B" ] || bitir "Top hiç hareket etmedi"
 [ "$(al .hata)" = null ] || bitir "Oyun hatası"
-adb shell input keyevent 4; bekle .mod pause
+odak() { adb shell dumpsys window | grep -m1 mCurrentFocus | tr -s ' '; }
+O1=$(odak); adb shell input keyevent 4; sleep 5; M1=$(al .mod); O2=$(odak)
+echo "::notice title=Geri tuşu::önce [$O1] sonra [$O2] mod=$M1 | $(gunluk | grep -c 'Geri tuşu') kez ulaştı"
+[ "$M1" = pause ] || adb shell input keyevent 4
+bekle .mod pause
 adb shell input keyevent 3; sleep 4; adb shell am start -W -n $P/.MainActivity; sleep 8
 adb shell pidof $P || bitir "Uygulama kapanmış"
 gunluk > emu/gunluk.txt

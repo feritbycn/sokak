@@ -101,5 +101,5 @@ public class MainActivity extends Activity {
     @Override protected void onResume() { super.onResume(); if (web != null) { web.onResume(); web.evaluateJavascript("window.skResume&&skResume()", null); } }
     @Override protected void onDestroy() { if (web != null) { web.destroy(); web = null; } super.onDestroy(); }
     @SuppressWarnings("deprecation")
-    @Override public void onBackPressed() { if (web == null) { finish(); return; } web.evaluateJavascript("window.skBack?skBack():false", v -> { if (!"true".equals(v)) moveTaskToBack(true); }); }
+    @Override public void onBackPressed() { Log.i("StreetKings", "Geri tuşu"); if (web == null) { finish(); return; } web.evaluateJavascript("window.skBack?skBack():false", v -> { if (!"true".equals(v)) moveTaskToBack(true); }); }
 }
