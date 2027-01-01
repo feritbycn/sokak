@@ -4,8 +4,14 @@
  "type": "module",
  "scripts": {
   "build": "esbuild src/main.js --bundle --minify --target=chrome80 --outfile=www/game.js",
-  "test": "node sim.mjs 4 && node human.mjs"
+  "test": "node keeper.mjs 12 && node sim.mjs 4 && node human.mjs",
+  "sunucu": "esbuild sunucu/sunucu.mjs --bundle --platform=node --target=node16 --outfile=sunucu/sunucu.cjs --external:bufferutil --external:utf-8-validate"
  },
- "dependencies": { "three": "0.188.0" },
- "devDependencies": { "esbuild": "0.28.2" }
+ "dependencies": {
+  "three": "0.188.0"
+ },
+ "devDependencies": {
+  "esbuild": "0.28.2",
+  "ws": "8.23.4"
+ }
 }

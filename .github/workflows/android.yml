@@ -28,6 +28,7 @@ jobs:
         run: |
           npm ci
           npm run build
+          npm run sunucu && git diff --exit-code sunucu/sunucu.cjs
           npm test
       - name: Kayıtlı test anahtarını al
         if: env.KS_B64 == ''
@@ -66,6 +67,22 @@ jobs:
         with: { name: StreetKings-apk, path: cikti/StreetKings.apk, if-no-files-found: error }
       - uses: actions/upload-artifact@v4
         with: { name: StreetKings-aab, path: cikti/StreetKings.aab, if-no-files-found: error }
+  sunucu:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Kurulum betiğini gerçek makinede çalıştır
+        run: |
+          sudo systemctl stop nginx apache2 2>/dev/null || true
+          sudo bash oyun/sunucu/kur.sh localhost
+          cd oyun && npm ci --silent && node sunucu/dene.mjs wss://localhost
+          sudo systemctl restart streetkings && sleep 2 && curl -fsSk https://localhost/saglik | tee /dev/stderr | grep -q '"oyuncu":2'
+          sudo bash sunucu/kur.sh localhost
+      - if: failure()
+        run: sudo journalctl -u streetkings -u caddy --no-pager | tail -60
   emulator:
     needs: derle
     runs-on: ubuntu-latest

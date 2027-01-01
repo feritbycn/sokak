@@ -19,6 +19,24 @@ Dosyalar GitHub'da 90 gün kalır. Yenisini üretmek için **Run workflow** dü�
 | Depar | Hızlanma | Hızlanma |
 | Güç | Dolunca özel güç | |
 
+## Market, online maç ve liderlik
+- **Market:** maç oynayarak kazanılan jetonla top, saha, gol efekti ve sevinç alınır. Gerçek para yoktur. Jetonlar telefonda durur; uygulama silinirse gider.
+- **Online:** rakip arama ya da 4 haneli oda koduyla arkadaşla maç. Maçı iki oyuncudan birinin telefonu hesaplar.
+- **Liderlik:** rakip aramayla oynanan maçlar puan verir, oda maçları vermez. Aynı iki oyuncu günde en çok 3 puanlı maç yapabilir.
+
+Online maç ve liderlik için bir sunucu gerekir (aşağıda). `oyun/www/sunucu.json` içindeki adres boşken uygulama bu ekranlarda henüz açık olmadığını yazar.
+
+### Sunucuyu kurma (Ubuntu/Debian VPS)
+```
+curl -fsSL https://raw.githubusercontent.com/feritbycn/sokak/main/oyun/sunucu/kur.sh -o kur.sh
+sudo bash kur.sh
+```
+Alan adı gerekmez. Kendi alan adınız varsa `sudo bash kur.sh oyun.siteniz.com` yazın. Betik sonunda `wss://...` ile başlayan adresi verir. O adresi `oyun/www/sunucu.json` dosyasına yazıp gönderince GitHub yeni APK'yı üretir.
+
+80 ya da 443 portunda başka bir program (nginx gibi) varsa betik ona dokunmadan durur. O zaman `/opt/streetkings/sunucu.cjs` dosyasını elle servis yapın ve o programdan WebSocket isteklerini `127.0.0.1:8787` adresine yönlendirin; `X-Forwarded-For` başlığını da iletin.
+
+Oyuncu kayıtları `/var/lib/streetkings/oyuncular.json` içindedir; yedeğini alın.
+
 ## Play Store
 Varsayılan çıktı test anahtarıyla imzalanır. APK telefona kurulur, fakat Play Store bu AAB'yi kabul etmez. Kendi anahtarınız için Settings > Secrets and variables > Actions bölümüne `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASS`, `ANDROID_KEY_ALIAS` ve `ANDROID_KEY_PASS` ekleyin. Repo herkese açıktır; anahtarı ya da şifreyi dosyalara yazmayın.
 

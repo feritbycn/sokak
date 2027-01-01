@@ -17,6 +17,7 @@ adb shell settings put secure immersive_mode_confirmations confirmed
 adb logcat -c
 adb shell am start -W -n $P/.MainActivity
 bekle .mod menu; sleep 5; adb exec-out screencap -p > emu/1-menu.png
+dokun mM; sleep 4; adb exec-out screencap -p > emu/1-market.png; adb shell input keyevent 4; sleep 4; [ "$(al .mod)" = menu ] || bitir 'Market kapanmadı'
 dokun go; sleep 6; dokun go
 bekle .mod play; bekle .mac play; A=$(al '.top|tostring')
 adb exec-out screencap -p > emu/2-mac.png

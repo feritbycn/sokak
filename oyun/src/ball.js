@@ -8,14 +8,14 @@ export class Ball {
   ignore(p, t) { if (p) this.ign.set(p, this.time + t); }
   setOwner(p) { if (this.owner === p) return; if (this.owner) this.ignore(this.owner, .3); this.owner = p; }
   strike(by, v, curve = 0) { this.hold = null; this.v.copy(v); this.curve = curve; this.last = by; this.lastT = this.time; this.ignore(by, .3); this.emit('touch', by); }
-  grab(by, fn) { this.hold = fn; this.owner = by; this.last = by; this.lastT = this.time; this.curve = 0; }
+  grab(by, fn) { this.rot.set(0, 0, 0); this.hold = fn; this.owner = by; this.last = by; this.lastT = this.time; this.curve = 0; }
   place(p) { this.hold = null; this.owner = null; this.p.copy(p); this.v.set(0, 0, 0); this.curve = 0; this.shock = false; }
   get grounded() { return this.p.y < RB + .05; }
   roll(p, v, dt) { if (p.y <= RB + .02 && Math.abs(v.y) < .7) { const s = Math.hypot(v.x, v.z), n = Math.max(0, s - ROLL * dt); if (s > 0) { v.x *= n / s; v.z *= n / s; } v.y = 0; p.y = RB; return true; } v.y -= G * dt; return false; }
   predict(t) { const p = this.p.clone(), v = this.v.clone(), dt = .02; for (let a = 0; a < t; a += dt) { this.roll(p, v, dt); p.addScaledVector(v, dt); if (p.y < RB) { p.y = RB; v.y = -v.y * .6; } if (Math.abs(p.x) > F.W - RB) { p.x = Math.sign(p.x) * (F.W - RB); v.x *= -.7; } } return p; }
   step(dt, players) {
     this.time += dt; const p = this.p, v = this.v;
-    if (this.hold && !this.owner) this.hold = null; if (this.hold) { const t = this.hold(), d = t.sub(p); v.copy(d).multiplyScalar(.6 / dt); if (v.length() > 22) v.setLength(22); p.addScaledVector(v, dt); return; }
+    if (this.hold && !this.owner) this.hold = null; if (this.hold) { this.rot.set(0, 0, 0); const t = this.hold(), d = t.sub(p); v.copy(d).multiplyScalar(.6 / dt); if (v.length() > 22) v.setLength(22); p.addScaledVector(v, dt); return; }
     const n = Math.max(1, Math.ceil(v.length() * dt / .09)), h = dt / n;
     for (let i = 0; i < n; i++) {
       if (!this.roll(p, v, h) && v.lengthSq() > 1) { const c = this.curve * .055 * h, x = v.x; v.x += v.z * c; v.z -= x * c; v.multiplyScalar(1 - v.length() * .0035 * h); } this.curve -= Math.sign(this.curve) * Math.min(Math.abs(this.curve), .45 * h); p.addScaledVector(v, h);
