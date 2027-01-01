@@ -2,82 +2,91 @@ name: APK ve AAB Derle
 on:
   push:
     branches: [main]
-    paths: ['Assets/**', 'Packages/**', 'ProjectSettings/**', '.github/workflows/android.yml']
+    paths-ignore: ['unity/**', '**.md']
   workflow_dispatch:
 permissions:
   contents: read
 concurrency:
-  group: android-${{ github.ref }}
-  cancel-in-progress: true
+  group: derle
+  cancel-in-progress: false
 jobs:
-  build:
+  derle:
     runs-on: ubuntu-latest
-    timeout-minutes: 180
+    timeout-minutes: 40
+    env:
+      KS_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
     steps:
-      - name: Unity lisansı var mı?
-        env:
-          L: ${{ secrets.UNITY_LICENSE }}
-          S: ${{ secrets.UNITY_SERIAL }}
-          E: ${{ secrets.UNITY_EMAIL }}
-          P: ${{ secrets.UNITY_PASSWORD }}
-        run: |
-          eksik=""
-          if [ -z "$L" ] && [ -z "$S" ]; then eksik="$eksik UNITY_LICENSE"; fi
-          if [ -z "$E" ]; then eksik="$eksik UNITY_EMAIL"; fi
-          if [ -z "$P" ]; then eksik="$eksik UNITY_PASSWORD"; fi
-          if [ -n "$eksik" ]; then
-            echo "::error title=Eksik sırlar::$eksik (Settings > Secrets and variables > Actions > Secrets > New repository secret)"
-            exit 1
-          fi
-          if [ -n "$L" ] && ! printf '%s' "$L" | grep -q '</root>'; then
-            echo "::error title=UNITY_LICENSE eksik kopyalanmış::Unity_lic.ulf dosyasının tamamını yapıştırın; metin </root> ile bitmeli."
-            exit 1
-          fi
       - uses: actions/checkout@v4
-      - name: Disk alanı aç
-        run: sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL && df -h /
-      - name: Derleme ayarları ve imza anahtarı (anahtar isteğe bağlı)
-        env:
-          K: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-          KP: ${{ secrets.ANDROID_KEYSTORE_PASS }}
-          KA: ${{ secrets.ANDROID_KEY_ALIAS }}
-          KK: ${{ secrets.ANDROID_KEY_PASS }}
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: 8.11.1 }
+      - name: Oyunu derle ve dene
+        working-directory: oyun
         run: |
-          printf 'SK_BUILD_NUMBER=%s\n' "$GITHUB_RUN_NUMBER" > ci_ayar.txt
-          if [ -n "$K" ]; then
-            printf '%s' "$K" | base64 -d > release.keystore
-            printf 'SK_KEYSTORE_PATH=release.keystore\nSK_KEYSTORE_PASS=%s\nSK_KEY_ALIAS=%s\nSK_KEY_PASS=%s\n' "$KP" "$KA" "$KK" >> ci_ayar.txt
-          fi
-      - name: Unity ile kur, doğrula, derle
-        uses: game-ci/unity-builder@v4
+          npm ci
+          npm run build
+          npm test
+      - name: Kayıtlı test anahtarını al
+        if: env.KS_B64 == ''
+        uses: actions/cache@v4
+        with:
+          path: release.keystore
+          key: test-imza-v1
+      - name: İmzayı hazırla
         env:
-          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
-          UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
-          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
-          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
-        with:
-          targetPlatform: Android
-          unityVersion: 2022.3.62f2
-          customImage: unityci/editor:ubuntu-2022.3.62f2-android-4
-          buildMethod: StreetKings.EditorTools.StreetKingsCI.Build
-          versioning: None
-          allowDirtyBuild: true
-      - name: Anahtarı sil
-        if: always()
-        run: sudo rm -f release.keystore ci_ayar.txt
+          S_PASS: ${{ secrets.ANDROID_KEYSTORE_PASS }}
+          S_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          S_KEY: ${{ secrets.ANDROID_KEY_PASS }}
+        run: |
+          if [ -n "$KS_B64" ]; then
+            echo "$KS_B64" | base64 -d > release.keystore
+            { echo "SK_STORE_PASS=$S_PASS"; echo "SK_KEY_ALIAS=$S_ALIAS"; echo "SK_KEY_PASS=${S_KEY:-$S_PASS}"; } >> "$GITHUB_ENV"
+            echo "Kendi imza anahtarın kullanıldı." >> "$GITHUB_STEP_SUMMARY"
+          else
+            [ -f release.keystore ] || keytool -genkeypair -keystore release.keystore -storetype PKCS12 -storepass testtest -alias test -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Street Kings Test"
+            { echo "SK_STORE_PASS=testtest"; echo "SK_KEY_ALIAS=test"; echo "SK_KEY_PASS=testtest"; } >> "$GITHUB_ENV"
+            echo "Test anahtarıyla imzalandı: APK telefona kurulur, AAB Play Store için uygun değildir." >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: APK ve AAB üret
+        run: gradle --no-daemon assembleRelease bundleRelease
+      - name: Dosyaları doğrula
+        run: |
+          mkdir -p cikti
+          cp app/build/outputs/apk/release/app-release.apk cikti/StreetKings.apk
+          cp app/build/outputs/bundle/release/app-release.aab cikti/StreetKings.aab
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$BT/apksigner" verify --verbose cikti/StreetKings.apk | head -5
+          "$BT/aapt2" dump badging cikti/StreetKings.apk | head -4
+          test "$(unzip -l cikti/StreetKings.apk | grep -c 'assets/data/c/.*\.bin')" = 48
+          ls -lh cikti
       - uses: actions/upload-artifact@v4
-        with:
-          name: StreetKings-apk
-          path: build/Android/StreetKings.apk
-          if-no-files-found: error
+        with: { name: StreetKings-apk, path: cikti/StreetKings.apk, if-no-files-found: error }
       - uses: actions/upload-artifact@v4
+        with: { name: StreetKings-aab, path: cikti/StreetKings.aab, if-no-files-found: error }
+  emulator:
+    needs: derle
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: StreetKings-apk }
+      - name: KVM aç
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
         with:
-          name: StreetKings-aab
-          path: build/Android/StreetKings.aab
-          if-no-files-found: error
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: dogrulama-raporu
-          path: StreetKingsDogrulama.txt
-          if-no-files-found: ignore
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          script: bash .github/emulator.sh
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: emulator-goruntuleri, path: emu/ }

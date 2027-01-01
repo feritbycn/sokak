@@ -1,0 +1,11 @@
+{
+ "name": "street-kings",
+ "private": true,
+ "type": "module",
+ "scripts": {
+  "build": "esbuild src/main.js --bundle --minify --target=chrome80 --outfile=www/game.js",
+  "test": "node sim.mjs 4 && node human.mjs"
+ },
+ "dependencies": { "three": "0.188.0" },
+ "devDependencies": { "esbuild": "0.28.2" }
+}

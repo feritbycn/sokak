@@ -1,0 +1,26 @@
+plugins { id 'com.android.application' }
+def sira = (System.getenv('GITHUB_RUN_NUMBER') ?: '1').toInteger()
+def anahtar = rootProject.file('release.keystore')
+android {
+    namespace 'com.feritbycn.streetkings'
+    compileSdk 36
+    defaultConfig {
+        applicationId 'com.feritbycn.streetkings'
+        minSdk 24
+        targetSdk 36
+        versionCode 100 + sira
+        versionName "1.0.${sira}"
+    }
+    signingConfigs {
+        yayin {
+            storeFile anahtar
+            storePassword System.getenv('SK_STORE_PASS')
+            keyAlias System.getenv('SK_KEY_ALIAS')
+            keyPassword System.getenv('SK_KEY_PASS')
+        }
+    }
+    buildTypes { release { minifyEnabled false; shrinkResources false; signingConfig signingConfigs.yayin } }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    sourceSets { main { assets.srcDirs = ['../oyun/www'] } }
+    lint { checkReleaseBuilds false }
+}

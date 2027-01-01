@@ -1,9 +1,9 @@
-/[Ll]ibrary/
-/[Tt]emp/
-/[Oo]bj/
-/[Bb]uild/
-/[Ll]ogs/
-/[Uu]serSettings/
+/unity/[Ll]ibrary/
+/unity/[Tt]emp/
+/unity/[Oo]bj/
+/unity/[Bb]uild/
+/unity/[Ll]ogs/
+/unity/[Uu]serSettings/
 *.csproj
 *.sln
 *.apk
@@ -13,3 +13,10 @@
 *.ulf
 __pycache__/
 ci_ayar.txt
+.gradle/
+build/
+local.properties
+node_modules/
+oyun/www/game.js
+/emu/
+/cikti/

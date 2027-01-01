@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><title>Street Kings</title>
+<style>
+@font-face{font-family:"Barlow Condensed";font-weight:600;font-style:normal;src:url(f/barlow-condensed-latin-600-normal.woff2);unicode-range:U+0-FF,U+2000-206F}
+@font-face{font-family:"Barlow Condensed";font-weight:600;font-style:normal;src:url(f/barlow-condensed-latin-ext-600-normal.woff2);unicode-range:U+100-2FF}
+@font-face{font-family:"Barlow Condensed";font-weight:800;font-style:italic;src:url(f/barlow-condensed-latin-800-italic.woff2);unicode-range:U+0-FF,U+2000-206F}
+@font-face{font-family:"Barlow Condensed";font-weight:800;font-style:italic;src:url(f/barlow-condensed-latin-ext-800-italic.woff2);unicode-range:U+100-2FF}
+:root{--a:#ff6926;--b:#232939;--chalk:#f5f1e6;--asphalt:#2b3140;--l:max(18px,env(safe-area-inset-left));--r:max(18px,env(safe-area-inset-right))}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;touch-action:none}
+html,body{height:100%;overflow:hidden;background:#232838;color:var(--chalk);font:600 17px/1.25 "Barlow Condensed",sans-serif}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+.scr{position:fixed;inset:0;display:none;pointer-events:none}.scr.on{display:block}.scr button,.scr .hit{pointer-events:auto}
+.big{font-weight:800;font-style:italic;line-height:.86;letter-spacing:-.01em}
+.paint{background:var(--a);color:#14161f;font-weight:800;font-style:italic;clip-path:polygon(2% 6%,99% 0,100% 92%,0 100%)}
+.paint:active{transform:translateY(2px)}
+/* seçim */
+#menu .team{position:absolute;left:var(--l);top:5vh;width:44vw}#menu .step{font-size:20px;opacity:.9}
+#menu h1{font-size:min(17vh,8.6vw);margin:.5vh 0 1.4vh;text-shadow:0 3px 0 rgba(10,12,20,.5)}
+#menu .sw{display:flex;gap:10px}.ar{width:64px;height:52px;background:rgba(20,22,31,.62)!important;font-size:30px;font-weight:800}
+#menu .who{position:absolute;right:var(--r);top:6vh;width:min(250px,27vw);text-align:left}#menu .who .nm{font-size:min(11vh,54px)}#menu .who .rl{font-size:20px;opacity:.9;margin-bottom:1.6vh}
+.st{display:grid;grid-template-columns:82px 1fr;align-items:center;gap:0 8px;font-size:min(18px,4.5vh);line-height:1.34}.st i{display:block;height:7px;background:rgba(20,22,31,.55)}.st i b{display:block;height:100%;background:var(--a)}
+#menu .pw{margin-top:1.4vh;font-size:20px;font-weight:800;font-style:italic}
+#menu .bot{position:absolute;left:var(--l);right:var(--r);bottom:max(14px,env(safe-area-inset-bottom));display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
+.pl{display:flex;gap:6px}.pl button{min-width:min(112px,12vw);padding:7px 10px 8px;text-align:left;background:rgba(20,22,31,.62);border-bottom:5px solid transparent;font-size:18px}.pl button small{display:block;font-size:14px;opacity:.8}.pl button.on{border-color:var(--a);background:rgba(20,22,31,.88)}
+.go{font-size:min(38px,8.6vh);padding:12px 34px 14px}.sub{background:rgba(20,22,31,.62)!important;padding:12px 18px;font-size:20px;height:56px}
+/* oyun */
+#hud .sb{position:absolute;top:max(8px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);display:flex;align-items:stretch;height:38px;font-size:20px;background:rgba(20,22,31,.84)}
+#hud .sb span{padding:0 12px;display:flex;align-items:center;white-space:nowrap}#hud .sb .h{border-left:9px solid var(--hc)}#hud .sb .w{border-right:9px solid var(--ac)}#hud .sb .sc{font-weight:800;font-style:italic;font-size:29px;background:var(--chalk);color:#14161f}#hud .sb .tm{min-width:62px;justify-content:center;font-variant-numeric:tabular-nums}
+#pz{position:absolute;right:var(--r);top:max(8px,env(safe-area-inset-top));width:50px;height:42px;background:rgba(20,22,31,.7)}#pz:before{content:"";position:absolute;left:17px;top:12px;width:5px;height:18px;background:var(--chalk);box-shadow:11px 0 var(--chalk)}
+#say{position:absolute;left:0;right:0;top:20%;text-align:center;font-size:min(13vh,64px);opacity:0;transition:opacity .25s;text-shadow:0 4px 0 #14161f,0 0 22px rgba(20,22,31,.6)}#say.on{opacity:1}#say.goal{font-size:min(40vh,200px);top:auto;bottom:5vh;left:var(--l);text-align:left;color:var(--sc)}#say small{display:block;font-size:min(8vh,38px);color:var(--chalk)}
+#joy{position:absolute;left:0;top:22%;width:44%;bottom:0}#base{position:absolute;width:128px;height:128px;margin:-64px;border-radius:50%;border:4px solid rgba(245,241,230,.4);background:rgba(20,22,31,.22);left:calc(var(--l) + 96px);bottom:32px;margin-bottom:0}#knob{position:absolute;left:50%;top:50%;width:58px;height:58px;margin:-29px;border-radius:50%;background:rgba(245,241,230,.82)}
+.bt{position:absolute;border-radius:50%;background:rgba(20,22,31,.56);border:3px solid rgba(245,241,230,.62);font-size:19px;display:flex;align-items:center;justify-content:center;text-align:center}.bt.p{background:rgba(245,241,230,.5)}
+#bS{width:98px;height:98px;right:calc(var(--r) + 6px);bottom:22px;font-weight:800;font-style:italic;font-size:31px;background:var(--hc);color:#14161f;border-color:#f5f1e6}#bP{width:78px;height:78px;right:calc(var(--r) + 116px);bottom:14px;font-size:23px}#bK{width:74px;height:74px;right:calc(var(--r) + 96px);bottom:106px}#bG{width:74px;height:74px;right:calc(var(--r) + 8px);bottom:134px;border:0;background:conic-gradient(var(--hc) calc(var(--pw)*1%),rgba(20,22,31,.66) 0)}#bG em{position:absolute;inset:6px;border-radius:50%;background:#1d2130;display:flex;align-items:center;justify-content:center;font-style:normal}#bG.full em{background:var(--hc);color:#14161f;font-weight:800;font-style:italic}#bR{width:68px;height:68px;right:calc(var(--r) + 206px);bottom:20px}#bD{width:62px;height:62px;right:calc(var(--r) + 184px);bottom:100px;font-size:17px}
+#bar{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);width:170px;text-align:center;font-size:18px;text-shadow:0 1px 3px #000}#bar i{display:block;height:7px;background:rgba(20,22,31,.65);margin-top:3px}#bar i b{display:block;height:100%;background:#7fe08a}#ch{height:11px!important;display:none!important}#ch.on{display:block!important}#ch b{background:#ffcf3f!important}
+#hud.cut .hit,#hud.cut .bt,#hud.cut #bar,#hud.cut #pz{opacity:0;pointer-events:none}.bt,#bar,#pz,#joy{transition:opacity .2s}
+/* panel */
+.pan{position:absolute;inset:0;background:rgba(24,27,39,.84);display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:12px;padding:0 max(9vw,var(--l));pointer-events:auto}.pan h2{font-size:min(17vh,76px)}.pan .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.pan .row>span{width:112px;font-size:20px}.op{background:rgba(245,241,230,.13)!important;padding:10px 17px;font-size:19px;min-height:46px}.op.on{background:var(--a)!important;color:#14161f}
+#end .big.s{font-size:min(36vh,160px)}#end table{border-spacing:0 1px;font-size:20px}#end td{padding:1px 18px 1px 0}#end td:nth-child(n+2){text-align:right;min-width:52px}
+#load{background:#232838}#load.on{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px}#load .big{font-size:min(28vh,120px)}#load i{width:min(320px,60vw);height:9px;background:#151825}#load i b{display:block;height:100%;width:0;background:#ff6926}#load p{max-width:80vw;text-align:center;font-size:19px}
+@media (orientation:portrait){#rot{display:flex!important}}#rot{display:none;position:fixed;inset:0;z-index:9;background:#232838;align-items:center;justify-content:center;text-align:center;font-size:26px;padding:30px}
+</style></head><body>
+<canvas id="c"></canvas>
+<div id="menu" class="scr"><div class="hit" id="drag" style="position:absolute;inset:0"></div>
+ <div class="team"><div class="step" id="step"></div><h1 class="big" id="tname"></h1><div class="sw"><button class="ar" id="tp" aria-label="Önceki takım">‹</button><button class="ar" id="tn" aria-label="Sonraki takım">›</button></div></div>
+ <div class="who"><div class="big nm" id="pn"></div><div class="rl" id="pr"></div><div id="stats"></div><div class="pw" id="pp"></div></div>
+ <div class="bot"><div class="pl" id="pl"></div><div style="display:flex;gap:10px;align-items:flex-end"><button class="sub" id="back">Geri</button><button class="sub" id="set">Ayarlar</button><button class="paint go" id="go"></button></div></div></div>
+<div id="hud" class="scr"><div id="joy" class="hit"><div id="base"><div id="knob"></div></div></div>
+ <div class="sb"><span class="h" id="hn"></span><span class="sc" id="sc"></span><span class="w" id="an"></span><span class="tm" id="tm"></span></div><button id="pz" aria-label="Duraklat"></button>
+ <div id="say" class="big"></div><div id="bar"><span id="cn"></span><i><b id="sta"></b></i><i id="ch"><b></b></i></div>
+ <button class="bt" id="bD">Savun</button><button class="bt" id="bR">Depar</button><button class="bt" id="bK">Çalım</button><button class="bt" id="bG"><em>Güç</em></button><button class="bt" id="bP">Pas</button><button class="bt" id="bS">Şut</button></div>
+<div id="opt" class="scr"><div class="pan"><h2 class="big">Ayarlar</h2><div class="row"><span>Zorluk</span><div class="row" id="oL"></div></div><div class="row"><span>Maç süresi</span><div class="row" id="oT"></div></div><div class="row"><span>Görüntü</span><div class="row" id="oQ"></div></div><div class="row"><span>Ses</span><div class="row" id="oS"></div></div><button class="paint go" id="oK">Tamam</button></div></div>
+<div id="pause" class="scr"><div class="pan"><h2 class="big">Duraklatıldı</h2><p style="font-size:19px;line-height:1.4;max-width:620px">Şut: basılı tut, bırak. Top rakipteyken kayarak müdahale.<br>Pas: top rakipteyken müdahale. Depar + Pas: ara pas. Savun + Pas: havadan pas.<br>Savun + Şut: falso. Savun, top sendeyken topu saklar.</p><div class="row"><button class="paint go" id="rs">Devam et</button><button class="sub" id="ps">Ayarlar</button><button class="sub" id="qt">Maçtan çık</button></div></div></div>
+<div id="end" class="scr"><div class="pan"><h2 class="big" id="eh"></h2><div class="row" style="gap:34px"><div class="big s" id="es"></div><table id="et"></table></div><div class="row"><button class="paint go" id="ag">Tekrar oyna</button><button class="sub" id="mn">Takım seç</button></div></div></div>
+<div id="load" class="scr on"><div class="big">Street Kings</div><i><b id="lb"></b></i><p id="lt"></p></div>
+<div id="rot">Oynamak için telefonu yan çevir</div>
+<script src="game.js"></script></body></html>
