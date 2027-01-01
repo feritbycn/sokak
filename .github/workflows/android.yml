@@ -1,0 +1,75 @@
+name: APK ve AAB Derle
+on:
+  push:
+    branches: [main]
+    paths: ['Assets/**', 'Packages/**', 'ProjectSettings/**', '.github/workflows/android.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - name: Unity lisansı var mı?
+        env:
+          L: ${{ secrets.UNITY_LICENSE }}
+          S: ${{ secrets.UNITY_SERIAL }}
+          E: ${{ secrets.UNITY_EMAIL }}
+          P: ${{ secrets.UNITY_PASSWORD }}
+        run: |
+          if { [ -z "$L" ] && [ -z "$S" ]; } || [ -z "$E" ] || [ -z "$P" ]; then
+            echo "::error title=Unity lisansı eksik::Settings > Secrets and variables > Actions bölümüne UNITY_LICENSE, UNITY_EMAIL ve UNITY_PASSWORD ekleyin, sonra Re-run all jobs deyin."
+            exit 1
+          fi
+      - uses: actions/checkout@v4
+      - name: Disk alanı aç
+        run: sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL && df -h /
+      - name: Derleme ayarları ve imza anahtarı (anahtar isteğe bağlı)
+        env:
+          K: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KP: ${{ secrets.ANDROID_KEYSTORE_PASS }}
+          KA: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KK: ${{ secrets.ANDROID_KEY_PASS }}
+        run: |
+          printf 'SK_BUILD_NUMBER=%s\n' "$GITHUB_RUN_NUMBER" > ci_ayar.txt
+          if [ -n "$K" ]; then
+            printf '%s' "$K" | base64 -d > release.keystore
+            printf 'SK_KEYSTORE_PATH=release.keystore\nSK_KEYSTORE_PASS=%s\nSK_KEY_ALIAS=%s\nSK_KEY_PASS=%s\n' "$KP" "$KA" "$KK" >> ci_ayar.txt
+          fi
+      - name: Unity ile kur, doğrula, derle
+        uses: game-ci/unity-builder@v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          targetPlatform: Android
+          unityVersion: 2022.3.62f2
+          customImage: unityci/editor:ubuntu-2022.3.62f2-android-4
+          buildMethod: StreetKings.EditorTools.StreetKingsCI.Build
+          versioning: None
+          allowDirtyBuild: true
+      - name: Anahtarı sil
+        if: always()
+        run: sudo rm -f release.keystore ci_ayar.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: StreetKings-apk
+          path: build/Android/StreetKings.apk
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: StreetKings-aab
+          path: build/Android/StreetKings.aab
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: dogrulama-raporu
+          path: StreetKingsDogrulama.txt
+          if-no-files-found: ignore
