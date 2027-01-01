@@ -22,10 +22,13 @@ for i in 1 2 3 4 5 6; do dokun bP; sleep 3; dokun bS; sleep 3; done
 adb exec-out screencap -p > emu/3-mac.png; B=$(al '.top|tostring'); S=$(durum)
 [ "$A" != "$B" ] || bitir "Top hiç hareket etmedi"
 [ "$(al .hata)" = null ] || bitir "Oyun hatası"
-odak() { adb shell dumpsys window | grep -m1 mCurrentFocus | tr -s ' '; }
-O1=$(odak); adb shell input keyevent 4; sleep 5; M1=$(al .mod); O2=$(odak)
-echo "::notice title=Geri tuşu::önce [$O1] sonra [$O2] mod=$M1 | $(gunluk | grep -c 'Geri tuşu') kez ulaştı"
-[ "$M1" = pause ] || adb shell input keyevent 4
+odak() { adb shell dumpsys window | grep -E 'mCurrentFocus|mFocusedApp' | tr -s ' ' | sort -u | tr '\n' ' '; adb shell dumpsys input | grep -A3 -E 'FocusedWindows|FocusRequests' | tr -s ' ' | tr '\n' ' ' | cut -c1-500; }
+echo "::notice title=Odak::$(odak) | pencereler: $(adb shell dumpsys window windows | grep -oE 'Window #[0-9]+ Window\{[^}]*' | sed 's/Window{[0-9a-f]* //' | tr '\n' ';' | cut -c1-700)"
+geri() { adb shell input keyevent 4; sleep 5; echo "$1: mod=$(al .mod) ulaşan=$(gunluk | grep -c 'Geri tu')"; }
+T1=$(geri ilk); T2=""; T3=""
+[ "$(al .mod)" = pause ] || T2=$(geri ikinci)
+[ "$(al .mod)" = pause ] || { adb shell input tap 1200 540; sleep 2; T3=$(geri dokunmadan-sonra); }
+echo "::notice title=Geri tuşu::$T1 / $T2 / $T3 / $(adb logcat -d | grep -iE 'Dropping event|no focused window|ANR in|isn.t responding' | tail -4 | cut -c1-250 | tr '\n' ' ')"
 bekle .mod pause
 adb shell input keyevent 3; sleep 4; adb shell am start -W -n $P/.MainActivity; sleep 8
 adb shell pidof $P || bitir "Uygulama kapanmış"
